@@ -7201,6 +7201,149 @@ h1 .l2 {
   .newsletter-form button {
     width: 100% !important;
   }
+  .checkout-summary-card {
+    padding: 18px 14px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .payment-method-tabs.rzp-two-tabs {
+    grid-template-columns: 1fr !important;
+  }
+  .rzp-gateway-card {
+    padding: 16px 14px !important;
+  }
+  .rzp-rails-grid {
+    grid-template-columns: 1fr !important;
+  }
 }
+
+/* ==========================================================================
+   RAZORPAY CHECKOUT PANEL STYLING
+   ========================================================================== */
+.payment-method-tabs.rzp-two-tabs {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.payment-method-tabs.rzp-two-tabs .pay-tab-btn {
+  padding: 16px 14px;
+  gap: 4px;
+}
+
+.payment-method-tabs.rzp-two-tabs .pay-tab-btn small {
+  font-size: 0.72rem;
+  font-weight: 400;
+  opacity: 0.78;
+}
+
+.rzp-gateway-card {
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rzp-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.rzp-brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rzp-badge-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #2A6B48;
+  box-shadow: 0 0 0 4px rgba(42, 107, 72, 0.14);
+  flex-shrink: 0;
+}
+
+.rzp-brand-lockup strong {
+  display: block;
+  font-size: 0.94rem;
+  color: var(--ink);
+}
+
+.rzp-brand-lockup span {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.rzp-secure-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #2A6B48;
+  background: rgba(42, 107, 72, 0.1);
+  border: 1px solid rgba(42, 107, 72, 0.22);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+}
+
+.rzp-rails-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.rzp-rail-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+}
+
+.rzp-rail-item svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.rzp-rail-item strong {
+  display: block;
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+
+.rzp-rail-item small {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+
+.rzp-card-footnote {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+
+.rzp-card-footnote svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
 
 

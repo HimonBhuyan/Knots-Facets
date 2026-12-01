@@ -6,15 +6,18 @@ import { OrderDirectLinkCard } from '../components/OrderDirectLinkCard';
 import { DeliveryDateChecker } from '../components/DeliveryDateChecker';
 import { calculateDeliveryEstimate } from '../utils/deliveryEstimator';
 import { syncOrderToGoogleSheet } from '../utils/googleSheetsSync';
+import { initiateRazorpayPayment } from '../utils/razorpay';
 import {
   ShieldCheck,
   Lock,
   CreditCard,
   Smartphone,
+  Landmark,
   Wallet,
   Truck,
   Gift,
   CheckCircle2,
+  AlertCircle,
   ArrowLeft,
   Sparkles,
   Tag,
@@ -31,7 +34,7 @@ interface CheckoutPageProps {
   setActivePage: (page: PageId) => void;
 }
 
-type PaymentMethodId = 'card' | 'upi' | 'wallet' | 'cod';
+type PaymentMethodId = 'razorpay' | 'cod';
 type ShippingMethodId = 'standard' | 'express';
 
 interface ConfirmedOrder {
@@ -61,6 +64,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ setActivePage }) => 
   const {
     cart,
     subtotalUSD,
+    activeCurrency,
     formatPrice,
     updateQty,
     removeFromCart,
@@ -94,71 +98,13 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ setActivePage }) => 
   const [appliedPromo, setAppliedPromo] = useState<{ code: string; pct: number; freeShip?: boolean } | null>(null);
 
   // Payment Gateway State
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('card');
-  const [cardDetails, setCardDetails] = useState({
-    number: '',
-    name: '',
-    expiry: '',
-    cvv: ''
-  });
-  const [upiApp, setUpiApp] = useState<'gpay' | 'phonepe' | 'paytm' | 'bhim'>('gpay');
-  const [upiId, setUpiId] = useState('');
-  const [isUpiVerified, setIsUpiVerified] = useState(false);
-  const [selectedWallet, setSelectedWallet] = useState<'klarna' | 'paypal' | 'applepay'>('klarna');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('razorpay');
+  const [paymentError, setPaymentError] = useState<string | null>(null);
 
   // Gateway Processing & Order Confirmation State
   const [gatewayStage, setGatewayStage] = useState<0 | 1 | 2 | 3>(0);
   const [confirmedOrder, setConfirmedOrder] = useState<ConfirmedOrder | null>(null);
   const [copiedOrder, setCopiedOrder] = useState(false);
-
-  // Card Brand Detection
-  const detectedCardBrand = useMemo(() => {
-    const clean = cardDetails.number.replace(/\D/g, '');
-    if (clean.startsWith('4')) return 'VISA';
-    if (/^5[1-5]/.test(clean) || /^2[2-7]/.test(clean)) return 'MASTERCARD';
-    if (/^3[47]/.test(clean)) return 'AMEX';
-    if (/^(60|65|81|82|508)/.test(clean)) return 'RUPAY';
-    return 'ATELIER CARD';
-  }, [cardDetails.number]);
-
-  // Format Card Number (XXXX XXXX XXXX XXXX)
-  const handleCardNumberChange = (val: string) => {
-    const digits = val.replace(/\D/g, '').slice(0, 16);
-    const groups = digits.match(/.{1,4}/g);
-    setCardDetails(prev => ({ ...prev, number: groups ? groups.join(' ') : digits }));
-  };
-
-  // Format Expiry (MM/YY)
-  const handleExpiryChange = (val: string) => {
-    const digits = val.replace(/\D/g, '').slice(0, 4);
-    if (digits.length >= 3) {
-      setCardDetails(prev => ({ ...prev, expiry: `${digits.slice(0, 2)}/${digits.slice(2)}` }));
-    } else {
-      setCardDetails(prev => ({ ...prev, expiry: digits }));
-    }
-  };
-
-  // Fill Demo Test Card for instant testing
-  const fillDemoData = () => {
-    setContact(prev => ({
-      fullName: prev.fullName || 'Aarav Sharma',
-      email: prev.email || 'aarav.collector@example.com',
-      phone: prev.phone || '+91 98765 43210',
-      address: prev.address || '42 Roseberry Lane, Uzan Bazar',
-      apartment: prev.apartment || 'Suite 3B',
-      city: prev.city || 'Guwahati',
-      state: prev.state || 'Assam',
-      postalCode: prev.postalCode || '781001',
-      country: prev.country || 'India'
-    }));
-    setCardDetails({
-      number: '4532 8910 4421 8894',
-      name: 'AARAV SHARMA',
-      expiry: '08/29',
-      cvv: '842'
-    });
-    showToast('✨ Demo collector & test card filled for instant checkout!', '💳');
-  };
 
   // Promo Code Application
   const applyPromoCode = (codeRaw?: string) => {
@@ -194,91 +140,118 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ setActivePage }) => 
   const codFeeUSD = paymentMethod === 'cod' ? 3 : 0;
   const totalUSD = Math.max(0, subtotalUSD - discountUSD + shippingUSD + giftWrapUSD + codFeeUSD);
 
-  // Verify UPI ID
-  const handleVerifyUpi = () => {
-    if (!upiId.includes('@') || upiId.trim().length < 5) {
-      showToast('Please enter a valid UPI ID (e.g. name@okaxis)', '⚠️');
-      return;
-    }
-    setIsUpiVerified(true);
-    showToast(`✓ Verified UPI VPA: ${upiId}`, '📲');
+  // Persist confirmed order & sync to Google Sheets
+  const finalizeOrder = (orderId: string, txnId: string, paymentMethodLabel: string) => {
+    const orderSnapshot: ConfirmedOrder = {
+      orderId,
+      txnId,
+      date: new Date().toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      }),
+      customerName: contact.fullName || 'Valued Collector',
+      email: contact.email || 'collector@knotsandfacets.com',
+      phone: contact.phone || '+91 98765 43210',
+      address: `${contact.address}${contact.apartment ? ', ' + contact.apartment : ''}`,
+      city: contact.city,
+      state: contact.state,
+      postalCode: contact.postalCode,
+      country: contact.country,
+      paymentMethodLabel,
+      shippingMethodLabel:
+        shippingMethod === 'express'
+          ? 'Priority Express Air Courier (2–3 Business Days)'
+          : 'Standard Tracked Atelier Post (5–7 Business Days)',
+      items: [...cart],
+      subtotalUSD,
+      discountUSD,
+      shippingUSD,
+      giftWrapUSD: giftWrapUSD + codFeeUSD,
+      totalUSD,
+      giftNote: giftNote.trim() || undefined
+    };
+
+    setConfirmedOrder(orderSnapshot);
+    saveOrder(orderSnapshot);
+    // Asynchronously sync the order details to Google Sheets (Admin View)
+    syncOrderToGoogleSheet(orderSnapshot);
+    setGatewayStage(0);
+    clearCart();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast(`🎉 Order #${orderSnapshot.orderId} confirmed!`, '✨');
   };
 
-  // Handle Payment Gateway Submission
-  const handleProcessPayment = (e: React.FormEvent) => {
+  // Handle Payment Gateway Submission (Razorpay or COD)
+  const handleProcessPayment = async (e: React.FormEvent) => {
     e.preventDefault();
+    setPaymentError(null);
+
     if (cart.length === 0) {
       showToast('Your bag is empty. Add a handcrafted piece first!', '🛍️');
       return;
     }
 
-    if (paymentMethod === 'card') {
-      const cleanNum = cardDetails.number.replace(/\D/g, '');
-      if (cleanNum.length < 13) {
-        showToast('Please enter a valid 16-digit card number or click "Fill Test Card".', '💳');
-        return;
-      }
+    const randomOrderNum = Math.floor(100000 + Math.random() * 900000);
+    const atelierOrderId = `KF-2026-${randomOrderNum}`;
+
+    if (paymentMethod === 'cod') {
+      setGatewayStage(1);
+      setTimeout(() => setGatewayStage(2), 550);
+      setTimeout(() => setGatewayStage(3), 1100);
+      setTimeout(() => {
+        finalizeOrder(atelierOrderId, `COD_${randomOrderNum}`, 'Pay on Delivery (Verified Studio Dispatch)');
+      }, 1550);
+      return;
     }
 
-    // Trigger 3-Stage Animated Payment Gateway Handshake
-    setGatewayStage(1);
-    setTimeout(() => setGatewayStage(2), 900);
-    setTimeout(() => setGatewayStage(3), 1850);
-    setTimeout(() => {
-      const randomOrderNum = Math.floor(100000 + Math.random() * 900000);
-      const randomTxn = 'pay_KF' + Math.random().toString(36).substring(2, 10).toUpperCase();
+    // Razorpay Online Checkout Flow
+    try {
+      setGatewayStage(1);
+      const itemsSummary = cart.map(i => `${i.title} (x${i.qty})`).join(', ');
 
-      const methodLabels: Record<PaymentMethodId, string> = {
-        card: `${detectedCardBrand}••••${cardDetails.number.slice(-4) || '8894'} (256-Bit SSL Card Gateway)`,
-        upi: `UPI Instant Gateway (${upiId || upiApp.toUpperCase() + ' QR Verified'})`,
-        wallet:
-          selectedWallet === 'klarna'
-            ? 'Klarna 4x Interest-Free Split Pay'
-            : selectedWallet === 'paypal'
-            ? 'PayPal Express Checkout'
-            : 'Apple Pay Biometric Token',
-        cod: 'Pay on Delivery (Verified Studio Dispatch)'
-      };
-
-      const orderSnapshot: ConfirmedOrder = {
-        orderId: `KF-2026-${randomOrderNum}`,
-        txnId: randomTxn,
-        date: new Date().toLocaleDateString('en-US', {
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric'
-        }),
-        customerName: contact.fullName || 'Valued Collector',
-        email: contact.email || 'collector@knotsandfacets.com',
-        phone: contact.phone || '+91 98765 43210',
-        address: `${contact.address}${contact.apartment ? ', ' + contact.apartment : ''}`,
-        city: contact.city,
-        state: contact.state,
-        postalCode: contact.postalCode,
-        country: contact.country,
-        paymentMethodLabel: methodLabels[paymentMethod],
-        shippingMethodLabel:
-          shippingMethod === 'express'
-            ? 'Priority Express Air Courier (2–3 Business Days)'
-            : 'Standard Tracked Atelier Post (5–7 Business Days)',
-        items: [...cart],
-        subtotalUSD,
-        discountUSD,
-        shippingUSD,
-        giftWrapUSD: giftWrapUSD + codFeeUSD,
+      const result = await initiateRazorpayPayment({
+        atelierOrderId,
         totalUSD,
-        giftNote: giftNote.trim() || undefined
-      };
+        currency: activeCurrency,
+        customerName: contact.fullName,
+        email: contact.email,
+        phone: contact.phone,
+        description: `Knots & Facets — ${itemsSummary}`,
+        notes: {
+          city: contact.city,
+          country: contact.country,
+          shippingMethod
+        },
+        onModalOpened: () => {
+          // Hide our backdrop while Razorpay's official Checkout modal is active
+          setGatewayStage(0);
+        },
+        onVerifying: () => {
+          setGatewayStage(2);
+        }
+      });
 
-      setConfirmedOrder(orderSnapshot);
-      saveOrder(orderSnapshot);
-      // Asynchronously sync the order details to Google Sheets (Admin View)
-      syncOrderToGoogleSheet(orderSnapshot);
+      setGatewayStage(3);
+      setTimeout(() => {
+        finalizeOrder(
+          atelierOrderId,
+          result.paymentId,
+          `Razorpay Verified • ${result.paymentId}`
+        );
+      }, 450);
+    } catch (err) {
       setGatewayStage(0);
-      clearCart();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast(`🎉 Payment Successful! Order #${orderSnapshot.orderId} confirmed.`, '✨');
-    }, 2750);
+      const typedErr = err as Error & { code?: string };
+      if (typedErr?.code === 'PAYMENT_CANCELLED') {
+        showToast('Payment cancelled. Your bag items are safely saved.', '🛍️');
+        return;
+      }
+      const message =
+        typedErr?.message || 'Unable to complete Razorpay payment. Please try again.';
+      setPaymentError(message);
+      showToast(message, '⚠️');
+    }
   };
 
   const copyOrderId = () => {
@@ -637,8 +610,14 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ setActivePage }) => 
               <Lock size={12} /> 256-BIT TLS ENCRYPTED GATEWAY
             </span>
             <h3>
-              {gatewayStage === 1 && 'Connecting to Secure Payment Gateway...'}
-              {gatewayStage === 2 && 'Verifying Payment Authorization...'}
+              {gatewayStage === 1 &&
+                (paymentMethod === 'razorpay'
+                  ? 'Opening Razorpay Secure Checkout...'
+                  : 'Reserving Studio Dispatch...')}
+              {gatewayStage === 2 &&
+                (paymentMethod === 'razorpay'
+                  ? 'Verifying Payment Signature...'
+                  : 'Confirming COD Order...')}
               {gatewayStage === 3 && 'Minting Your Atelier Order Receipt...'}
             </h3>
             <p>Please do not close or refresh this window while we confirm your reservation.</p>
@@ -685,17 +664,6 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ setActivePage }) => 
       <form className="checkout-main-grid" onSubmit={handleProcessPayment}>
         {/* ==================== LEFT COLUMN: SHIPPING & PAYMENT GATEWAY ==================== */}
         <div className="checkout-left-col">
-          {/* Quick Demo Auto-Fill Banner */}
-          <div className="checkout-demo-bar">
-            <div>
-              <strong>⚡ Express Gateway Test Mode</strong>
-              <span>Want to test the payment flow immediately? Auto-fill demo shipping &amp; test card details.</span>
-            </div>
-            <button type="button" className="checkout-demo-btn" onClick={fillDemoData}>
-              Auto-Fill Test Details
-            </button>
-          </div>
-
           {/* 1. Collector Contact & Delivery Address */}
           <section className="checkout-card-section">
             <div className="checkout-sec-header">
@@ -898,269 +866,116 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ setActivePage }) => 
             </div>
           </section>
 
-          {/* 3. Multi-Mode Payment Gateway */}
+          {/* 3. Razorpay & Delivery Payment Options */}
           <section className="checkout-card-section payment-gateway-section">
             <div className="checkout-sec-header">
               <span className="checkout-sec-num">03</span>
               <div>
                 <h2>Atelier Payment Gateway</h2>
-                <p>All transactions are encrypted end-to-end with 3D Secure 2.0 protection.</p>
+                <p>Powered by Razorpay &mdash; 256-Bit PCI-DSS Level 1 encrypted checkout.</p>
               </div>
             </div>
 
-            {/* Payment Method Tabs */}
-            <div className="payment-method-tabs" role="tablist">
+            {/* Payment Method Selector */}
+            <div className="payment-method-tabs rzp-two-tabs" role="tablist">
               <button
                 type="button"
                 role="tab"
-                aria-selected={paymentMethod === 'card'}
-                className={`pay-tab-btn ${paymentMethod === 'card' ? 'active' : ''}`}
-                onClick={() => setPaymentMethod('card')}
+                aria-selected={paymentMethod === 'razorpay'}
+                className={`pay-tab-btn ${paymentMethod === 'razorpay' ? 'active' : ''}`}
+                onClick={() => {
+                  setPaymentMethod('razorpay');
+                  setPaymentError(null);
+                }}
               >
-                <CreditCard size={17} />
-                <span>Card</span>
+                <ShieldCheck size={18} />
+                <span>Pay Online via Razorpay</span>
+                <small>UPI, Cards, NetBanking &amp; Wallets</small>
               </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={paymentMethod === 'upi'}
-                className={`pay-tab-btn ${paymentMethod === 'upi' ? 'active' : ''}`}
-                onClick={() => setPaymentMethod('upi')}
-              >
-                <Smartphone size={17} />
-                <span>UPI / QR</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={paymentMethod === 'wallet'}
-                className={`pay-tab-btn ${paymentMethod === 'wallet' ? 'active' : ''}`}
-                onClick={() => setPaymentMethod('wallet')}
-              >
-                <Wallet size={17} />
-                <span>Wallets &amp; Pay-in-4</span>
-              </button>
+
               <button
                 type="button"
                 role="tab"
                 aria-selected={paymentMethod === 'cod'}
                 className={`pay-tab-btn ${paymentMethod === 'cod' ? 'active' : ''}`}
-                onClick={() => setPaymentMethod('cod')}
+                onClick={() => {
+                  setPaymentMethod('cod');
+                  setPaymentError(null);
+                }}
               >
-                <Truck size={17} />
-                <span>Pay on Delivery</span>
+                <Truck size={18} />
+                <span>Pay on Delivery (COD)</span>
+                <small>Cash / UPI at Doorstep (+{formatPrice(3)})</small>
               </button>
             </div>
 
-            {/* TAB 1: CREDIT / DEBIT CARD GATEWAY */}
-            {paymentMethod === 'card' && (
-              <div className="payment-panel">
-                {/* Interactive Live Visual Credit Card */}
-                <div className="live-credit-card">
-                  <div className="lcc-top">
-                    <div className="lcc-chip-wrap">
-                      <span className="lcc-emv-chip" />
-                      <img src="/images/logo-mark.png" alt="" width="34" height="34" />
-                    </div>
-                    <span className="lcc-brand-badge">{detectedCardBrand}</span>
-                  </div>
-                  <div className="lcc-number">
-                    {cardDetails.number || '•••• •••• •••• ••••'}
-                  </div>
-                  <div className="lcc-bottom">
-                    <div>
-                      <small>COLLECTOR NAME</small>
-                      <strong>{cardDetails.name || contact.fullName.toUpperCase() || 'ELENA ROSTOVA'}</strong>
-                    </div>
-                    <div>
-                      <small>EXPIRES</small>
-                      <strong>{cardDetails.expiry || 'MM/YY'}</strong>
-                    </div>
-                    <div>
-                      <small>CVV</small>
-                      <strong>{cardDetails.cvv ? '•••' : '•••'}</strong>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="checkout-form-grid">
-                  <div className="chk-field full">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <label>Card Number *</label>
-                      <span style={{ fontSize: '0.72rem', color: 'var(--accent)', fontWeight: 600 }}>
-                        Visa &bull; Mastercard &bull; Amex &bull; RuPay
-                      </span>
-                    </div>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      required
-                      placeholder="4532 8910 4421 8894"
-                      value={cardDetails.number}
-                      onChange={e => handleCardNumberChange(e.target.value)}
-                    />
-                  </div>
-                  <div className="chk-field full">
-                    <label>Name on Card *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="ELENA ROSTOVA"
-                      value={cardDetails.name}
-                      onChange={e => setCardDetails({ ...cardDetails, name: e.target.value.toUpperCase() })}
-                    />
-                  </div>
-                  <div className="chk-field">
-                    <label>Expiry Date (MM/YY) *</label>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      required
-                      placeholder="08/29"
-                      value={cardDetails.expiry}
-                      onChange={e => handleExpiryChange(e.target.value)}
-                    />
-                  </div>
-                  <div className="chk-field">
-                    <label>Security Code (CVV) *</label>
-                    <input
-                      type="password"
-                      inputMode="numeric"
-                      maxLength={4}
-                      required
-                      placeholder="•••"
-                      value={cardDetails.cvv}
-                      onChange={e =>
-                        setCardDetails({ ...cardDetails, cvv: e.target.value.replace(/\D/g, '').slice(0, 4) })
-                      }
-                    />
-                  </div>
-                </div>
+            {/* Payment Error Feedback */}
+            {paymentError && (
+              <div className="ot-lookup-error" role="alert" style={{ marginBottom: '16px' }}>
+                <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                <span>{paymentError}</span>
               </div>
             )}
 
-            {/* TAB 2: INSTANT UPI & DYNAMIC QR GATEWAY */}
-            {paymentMethod === 'upi' && (
+            {/* TAB 1: RAZORPAY CHECKOUT PANEL */}
+            {paymentMethod === 'razorpay' && (
               <div className="payment-panel">
-                <div className="upi-apps-row">
-                  {(
-                    [
-                      { id: 'gpay', label: 'Google Pay' },
-                      { id: 'phonepe', label: 'PhonePe' },
-                      { id: 'paytm', label: 'Paytm' },
-                      { id: 'bhim', label: 'BHIM UPI' }
-                    ] as const
-                  ).map(app => (
-                    <button
-                      key={app.id}
-                      type="button"
-                      className={`upi-app-pill ${upiApp === app.id ? 'active' : ''}`}
-                      onClick={() => setUpiApp(app.id)}
-                    >
-                      <span>{app.label}</span>
-                    </button>
-                  ))}
-                </div>
-
-                <div className="upi-gateway-split">
-                  <div className="upi-vpa-box">
-                    <label>Enter Your UPI ID (VPA)</label>
-                    <div className="upi-input-group">
-                      <input
-                        type="text"
-                        placeholder="collector@okaxis"
-                        value={upiId}
-                        onChange={e => {
-                          setUpiId(e.target.value);
-                          setIsUpiVerified(false);
-                        }}
-                      />
-                      <button type="button" onClick={handleVerifyUpi}>
-                        Verify
-                      </button>
-                    </div>
-                    {isUpiVerified && (
-                      <div className="upi-verified-msg">
-                        <CheckCircle2 size={14} />
-                        <span>Verified VPA &bull; Ready for Instant Collect Request</span>
+                <div className="rzp-gateway-card">
+                  <div className="rzp-card-top">
+                    <div className="rzp-brand-lockup">
+                      <span className="rzp-badge-dot" />
+                      <div>
+                        <strong>Razorpay Trusted Checkout</strong>
+                        <span>Instant redirect-free modal for UPI, Cards &amp; NetBanking</span>
                       </div>
-                    )}
-                    <p className="upi-hint">
-                      Or scan the encrypted Atelier QR code on the right using any UPI app on your phone.
-                    </p>
+                    </div>
+                    <span className="rzp-secure-pill">
+                      <Lock size={12} /> 256-BIT SSL
+                    </span>
                   </div>
 
-                  {/* Scannable Dynamic SVG QR Code */}
-                  <div className="upi-qr-card">
-                    <div className="upi-qr-frame">
-                      <svg viewBox="0 0 120 120" width="116" height="116" aria-label="Atelier UPI QR Code">
-                        <rect width="120" height="120" rx="8" fill="#FFFCF8" />
-                        {/* Corner Finder Patterns */}
-                        <rect x="10" y="10" width="28" height="28" fill="none" stroke="#29231F" strokeWidth="4" />
-                        <rect x="18" y="18" width="12" height="12" fill="#29231F" />
-                        <rect x="82" y="10" width="28" height="28" fill="none" stroke="#29231F" strokeWidth="4" />
-                        <rect x="90" y="18" width="12" height="12" fill="#29231F" />
-                        <rect x="10" y="82" width="28" height="28" fill="none" stroke="#29231F" strokeWidth="4" />
-                        <rect x="18" y="90" width="12" height="12" fill="#29231F" />
-                        {/* Data Matrix Modules */}
-                        <path
-                          d="M46 12h6v6h-6zM58 12h12v6H58zM46 24h12v6H46zM64 24h6v12h-6zM46 36h6v6h-6zM12 46h12v6H12zM30 46h6v12h-6zM44 46h8v8h-8zM70 46h12v6H70zM90 46h18v6H90zM12 58h6v12h-6zM24 64h12v6H24zM82 58h6v18h-6zM96 60h12v6H96zM46 76h12v6H46zM64 76h12v6H64zM46 88h6v18h-6zM58 94h18v6H58zM82 84h14v6H82zM100 84h8v12h-8zM84 96h12v12H84z"
-                          fill="#29231F"
-                        />
-                        {/* Center Brand Diamond */}
-                        <polygon points="60,48 72,60 60,72 48,60" fill="#9B7765" />
-                      </svg>
+                  <div className="rzp-rails-grid">
+                    <div className="rzp-rail-item">
+                      <Smartphone size={16} />
+                      <div>
+                        <strong>UPI &amp; QR</strong>
+                        <small>GPay, PhonePe, Paytm, BHIM</small>
+                      </div>
                     </div>
-                    <small>Scan to Pay {formatPrice(totalUSD)}</small>
+                    <div className="rzp-rail-item">
+                      <CreditCard size={16} />
+                      <div>
+                        <strong>Cards</strong>
+                        <small>Visa, Mastercard, RuPay, Amex</small>
+                      </div>
+                    </div>
+                    <div className="rzp-rail-item">
+                      <Landmark size={16} />
+                      <div>
+                        <strong>NetBanking</strong>
+                        <small>HDFC, ICICI, SBI, Axis &amp; 50+</small>
+                      </div>
+                    </div>
+                    <div className="rzp-rail-item">
+                      <Wallet size={16} />
+                      <div>
+                        <strong>Wallets &amp; Pay Later</strong>
+                        <small>Amazon Pay, Simpl, Lazypay</small>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="rzp-card-footnote">
+                    <CheckCircle2 size={14} color="#2A6B48" />
+                    <span>
+                      Clicking below opens Razorpay&apos;s official encrypted payment window pre-filled with your collector details. Your card or UPI details are never stored on our servers.
+                    </span>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* TAB 3: EXPRESS WALLETS & PAY-IN-4 */}
-            {paymentMethod === 'wallet' && (
-              <div className="payment-panel">
-                <div className="checkout-radio-grid">
-                  <label
-                    className={`checkout-option-card ${selectedWallet === 'klarna' ? 'selected' : ''}`}
-                    onClick={() => setSelectedWallet('klarna')}
-                  >
-                    <div className="chk-opt-top">
-                      <strong>Klarna / Simpl — 4 Interest-Free Payments</strong>
-                      <span className="chk-opt-price">0% APR</span>
-                    </div>
-                    <p>
-                      Split your {formatPrice(totalUSD)} order into 4 payments of{' '}
-                      <strong>{formatPrice(totalUSD / 4)}</strong> every 2 weeks.
-                    </p>
-                  </label>
-
-                  <label
-                    className={`checkout-option-card ${selectedWallet === 'paypal' ? 'selected' : ''}`}
-                    onClick={() => setSelectedWallet('paypal')}
-                  >
-                    <div className="chk-opt-top">
-                      <strong>PayPal Express Buyer Protection</strong>
-                      <span className="chk-opt-price">Instant</span>
-                    </div>
-                    <p>Pay securely with your PayPal balance or linked international bank account.</p>
-                  </label>
-
-                  <label
-                    className={`checkout-option-card ${selectedWallet === 'applepay' ? 'selected' : ''}`}
-                    onClick={() => setSelectedWallet('applepay')}
-                  >
-                    <div className="chk-opt-top">
-                      <strong>Apple Pay / Google Wallet Token</strong>
-                      <span className="chk-opt-price">Biometric</span>
-                    </div>
-                    <p>One-touch Touch ID / Face ID tokenized payment authorization.</p>
-                  </label>
-                </div>
-              </div>
-            )}
-
-            {/* TAB 4: PAY ON DELIVERY (COD) */}
+            {/* TAB 2: PAY ON DELIVERY (COD) */}
             {paymentMethod === 'cod' && (
               <div className="payment-panel">
                 <div className="cod-notice-card">
@@ -1176,12 +991,12 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ setActivePage }) => 
             )}
 
             {/* Submit Payment CTA */}
-            <button type="submit" className="checkout-pay-submit-btn">
+            <button type="submit" className="checkout-pay-submit-btn" disabled={gatewayStage > 0}>
               <Lock size={17} />
               <span>
                 {paymentMethod === 'cod'
                   ? `Confirm COD Order — ${formatPrice(totalUSD)}`
-                  : `Pay ${formatPrice(totalUSD)} Securely`}
+                  : `Pay ${formatPrice(totalUSD)} with Razorpay`}
               </span>
             </button>
 
