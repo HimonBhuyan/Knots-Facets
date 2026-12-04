@@ -3,7 +3,7 @@ import { PageId, CurrencyCode } from '../types';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { CURRENCIES } from '../data/catalog';
-import { X, Sparkles, Heart, Feather, ShoppingBag, ArrowRight } from 'lucide-react';
+import { X, Sparkles, Heart, Feather, ShoppingBag, ArrowRight, Package } from 'lucide-react';
 
 interface SidebarDrawerProps {
   isOpen: boolean;
@@ -18,7 +18,7 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
   activePage,
   setActivePage
 }) => {
-  const { activeCurrency, setCurrency, cartCount, openCart } = useCart();
+  const { activeCurrency, setCurrency, cartCount, openCart, orders, openOrders } = useCart();
   const { wishlistCount, openWishlist } = useWishlist();
 
   const handleLinkClick = (id: PageId) => {
@@ -79,7 +79,7 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
           </div>
 
           {/* Quick Bag & Wishlist Summary */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '22px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
             <div className="sidebar-bag-bar" style={{ marginBottom: 0 }} onClick={() => { onClose(); openCart(); }}>
               <div className="sidebar-bag-info">
                 <ShoppingBag size={17} />
@@ -96,6 +96,26 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
               <span className="sidebar-bag-count" style={{ background: 'var(--ink)' }}>{wishlistCount}</span>
             </div>
           </div>
+
+          {/* Order Tracker Quick Access */}
+          <button
+            type="button"
+            className="sidebar-bag-bar sidebar-tracker-bar"
+            onClick={() => {
+              onClose();
+              openOrders();
+            }}
+          >
+            <div className="sidebar-bag-info">
+              <Package size={17} />
+              <span>Track Atelier Order</span>
+            </div>
+            {orders.length > 0 ? (
+              <span className="sidebar-bag-count" style={{ background: 'var(--ink)' }}>{orders.length}</span>
+            ) : (
+              <ArrowRight size={15} />
+            )}
+          </button>
 
           {/* Main Navigation Links */}
           <nav className="sidebar-nav">

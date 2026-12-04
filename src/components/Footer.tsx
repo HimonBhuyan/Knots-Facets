@@ -7,7 +7,7 @@ interface FooterProps {
 }
 
 export const Footer: React.FC<FooterProps> = ({ setActivePage }) => {
-  const { showToast } = useCart();
+  const { showToast, openOrders } = useCart();
   const [email, setEmail] = useState('');
 
   const handleSubscribe = (e: React.FormEvent) => {
@@ -60,6 +60,7 @@ export const Footer: React.FC<FooterProps> = ({ setActivePage }) => {
         <div className="footer-col">
           <h4>Customer Care</h4>
           <ul>
+            <li><button onClick={() => openOrders()}>Track My Order</button></li>
             <li><button onClick={() => navTo('custom')}>Jewellery &amp; Fibre Care</button></li>
             <li><button onClick={() => navTo('contact')}>Shipping &amp; Delivery</button></li>
             <li><button onClick={() => navTo('contact')}>Studio Visits</button></li>

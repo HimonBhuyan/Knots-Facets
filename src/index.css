@@ -7579,6 +7579,48 @@ h1 .l2 {
   background: var(--ink);
 }
 
+/* Sidebar Order Tracker Bar */
+.sidebar-tracker-bar {
+  width: 100%;
+  margin-bottom: 22px;
+  cursor: pointer;
+}
+
+/* Touch & Mobile Product Card Actions Always Visible */
+@media (max-width: 768px), (hover: none) {
+  .product-quick-actions {
+    opacity: 1 !important;
+    transform: translateY(0) !important;
+    bottom: 10px !important;
+    left: 10px !important;
+    right: 10px !important;
+    gap: 7px !important;
+  }
+  .product-quick-actions button {
+    padding: 9px 10px !important;
+    font-size: 0.72rem !important;
+    box-shadow: 0 4px 12px rgba(41, 35, 31, 0.16) !important;
+  }
+  .mobile-quick-purchase-bar {
+    padding: 8px 12px !important;
+    gap: 8px !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    box-sizing: border-box !important;
+  }
+  .quick-bar-actions {
+    flex-shrink: 0 !important;
+    gap: 6px !important;
+  }
+  .quick-bar-add-btn {
+    padding: 9px 13px !important;
+    font-size: 0.74rem !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+}
+
+
 
 
 
