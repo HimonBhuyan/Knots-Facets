@@ -22,12 +22,12 @@ export const HomePage: React.FC<HomePageProps> = ({ setActivePage }) => {
   const featuredIds = [
     'kf-crochet-potli-01',
     'kf-gift-pearl-amber-suite',
-    'kf-bracelet-champagne-onyx',
+    'kf-earrings-emerald-knot',
     'kf-crochet-cherry-charm',
+    'kf-bracelet-champagne-onyx',
     'kf-earrings-rainbow-hoops',
     'kf-bracelet-lilac-whisper',
-    'kf-earrings-hematite-star',
-    'kf-crochet-rose-keychain'
+    'kf-earrings-rainbow-drops'
   ];
 
   const topBestSellers = featuredIds
