@@ -443,28 +443,6 @@ export const HomePage: React.FC<HomePageProps> = ({ setActivePage, onExploreCate
           </div>
         </div>
 
-        {/* Curated Best Sellers */}
-        <div className="section-header center">
-          <span className="eyebrow">Studio Favorites</span>
-          <h2 className="title">Curated Best Sellers</h2>
-          <p className="subtext">
-            The most treasured glass refractions and slow-stitched cotton accessories loved by our collectors.
-          </p>
-          <span className="mobile-swipe-hint">Swipe to explore ⟶</span>
-        </div>
-
-        <div className="product-grid swipeable-slider" style={{ marginBottom: '40px' }}>
-          {topBestSellers.map(product => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-
-        <div style={{ textAlign: 'center', marginBottom: '72px' }}>
-          <button className="btn-dark" onClick={() => setActivePage('shop')}>
-            View Full Atelier Catalog ({CATALOG.length} Pieces)
-          </button>
-        </div>
-
         {/* Category Navigation Showcase (Redirects to Filtered Shop) */}
         <section className="home-category-showcase" id="categories" aria-label="Shop by Category">
           <div className="section-header center">
@@ -503,6 +481,28 @@ export const HomePage: React.FC<HomePageProps> = ({ setActivePage, onExploreCate
             })}
           </div>
         </section>
+
+        {/* Curated Best Sellers */}
+        <div className="section-header center">
+          <span className="eyebrow">Studio Favorites</span>
+          <h2 className="title">Curated Best Sellers</h2>
+          <p className="subtext">
+            The most treasured glass refractions and slow-stitched cotton accessories loved by our collectors.
+          </p>
+          <span className="mobile-swipe-hint">Swipe to explore ⟶</span>
+        </div>
+
+        <div className="product-grid swipeable-slider" style={{ marginBottom: '40px' }}>
+          {topBestSellers.map(product => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
+
+        <div style={{ textAlign: 'center', marginBottom: '80px' }}>
+          <button className="btn-dark" onClick={() => setActivePage('shop')}>
+            View Full Atelier Catalog ({CATALOG.length} Pieces)
+          </button>
+        </div>
 
         {/* The Atelier Workbench Feature */}
         <div className="workbench-feature">
