@@ -1,15 +1,15 @@
-import React, { useRef, useEffect, useState, useCallback, useMemo } from 'react';
-import { PageId, Category, Product } from '../types';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
+import { PageId, ShopFilter, Product } from '../types';
 import { CATALOG } from '../data/catalog';
 import { ProductCard } from '../components/ProductCard';
 import { useCart } from '../context/CartContext';
 import { LiveAtelierTicker } from '../components/LiveAtelierTicker';
 import { LiveWorkbenchBadge } from '../components/LiveWorkbenchBadge';
-import { ArrowRight, Play, Sparkles } from 'lucide-react';
+import { ArrowRight, Play } from 'lucide-react';
 
 interface HomePageProps {
   setActivePage: (page: PageId) => void;
-  onExploreCategory?: (cat: Category | 'all') => void;
+  onExploreCategory?: (cat: ShopFilter) => void;
 }
 
 interface HomeCategoryDef {
@@ -17,7 +17,6 @@ interface HomeCategoryDef {
   label: string;
   subtitle: string;
   image: string;
-  shopCat: Category;
   match: (p: Product) => boolean;
 }
 
@@ -27,7 +26,6 @@ const HOME_CATEGORIES: HomeCategoryDef[] = [
     label: 'Earrings',
     subtitle: 'Crystal Drops & Hoops',
     image: '/images/products/earrings-rainbow-hoops.jpg',
-    shopCat: 'jewellery',
     match: p => p.tags.includes('earrings')
   },
   {
@@ -35,7 +33,6 @@ const HOME_CATEGORIES: HomeCategoryDef[] = [
     label: 'Bracelets',
     subtitle: 'Woven & Seed Cuffs',
     image: '/images/products/bracelet-champagne-onyx-1.jpg',
-    shopCat: 'jewellery',
     match: p => p.tags.includes('bracelet')
   },
   {
@@ -43,7 +40,6 @@ const HOME_CATEGORIES: HomeCategoryDef[] = [
     label: 'Necklaces & Suites',
     subtitle: 'Collars & Gift Sets',
     image: '/images/products/suite-pearl-amber-trio.jpg',
-    shopCat: 'gifting',
     match: p => p.tags.includes('necklace') || p.category === 'gifting'
   },
   {
@@ -51,7 +47,6 @@ const HOME_CATEGORIES: HomeCategoryDef[] = [
     label: 'Crochet & Charms',
     subtitle: 'Pouches & Bag Charms',
     image: '/images/products/crochet-lavender-pearl-pouch.jpg',
-    shopCat: 'crochet',
     match: p => p.category === 'crochet'
   }
 ];
@@ -62,18 +57,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setActivePage, onExploreCate
   const colorLayerRef = useRef<HTMLImageElement>(null);
   const motesCanvasRef = useRef<HTMLCanvasElement>(null);
   const [isPlaying, setIsPlaying] = useState(true);
-  const [activeHomeCategory, setActiveHomeCategory] = useState<HomeCategoryDef['id']>('earrings');
   const { openQuickView } = useCart();
-
-  const currentCatDef = useMemo(
-    () => HOME_CATEGORIES.find(c => c.id === activeHomeCategory) || HOME_CATEGORIES[0],
-    [activeHomeCategory]
-  );
-
-  const gatheredCategoryProducts = useMemo(
-    () => CATALOG.filter(currentCatDef.match),
-    [currentCatDef]
-  );
 
   const featuredIds = [
     'kf-crochet-potli-01',
@@ -481,28 +465,27 @@ export const HomePage: React.FC<HomePageProps> = ({ setActivePage, onExploreCate
           </button>
         </div>
 
-        {/* Interactive Category Gathering Showcase */}
+        {/* Category Navigation Showcase (Redirects to Filtered Shop) */}
         <section className="home-category-showcase" id="categories" aria-label="Shop by Category">
           <div className="section-header center">
             <span className="eyebrow">Explore by Craft</span>
             <h2 className="title">Browse by Category</h2>
             <p className="subtext">
-              Select a category below to gather matching handcrafted pieces from our studio.
+              Select a category below to open our catalog filtered to those handcrafted pieces.
             </p>
           </div>
 
-          <div className="home-cat-grid" role="tablist" aria-label="Product Categories">
+          <div className="home-cat-grid">
             {HOME_CATEGORIES.map(cat => {
               const count = CATALOG.filter(cat.match).length;
-              const isActive = cat.id === activeHomeCategory;
               return (
                 <button
                   key={cat.id}
                   type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  className={`home-cat-card ${isActive ? 'active' : ''}`}
-                  onClick={() => setActiveHomeCategory(cat.id)}
+                  className="home-cat-card"
+                  onClick={() =>
+                    onExploreCategory ? onExploreCategory(cat.id) : setActivePage('shop')
+                  }
                 >
                   <div className="home-cat-thumb">
                     <img src={cat.image} alt={cat.label} loading="lazy" />
@@ -512,35 +495,12 @@ export const HomePage: React.FC<HomePageProps> = ({ setActivePage, onExploreCate
                     <strong>{cat.label}</strong>
                     <small>{cat.subtitle}</small>
                   </div>
+                  <span className="home-cat-arrow" aria-hidden="true">
+                    <ArrowRight size={15} />
+                  </span>
                 </button>
               );
             })}
-          </div>
-
-          <div className="home-cat-results-header">
-            <div className="home-cat-results-label">
-              <Sparkles size={15} />
-              <span>
-                Showing <strong>{gatheredCategoryProducts.length}</strong> handcrafted pieces in{' '}
-                <strong>{currentCatDef.label}</strong>
-              </span>
-            </div>
-            <button
-              type="button"
-              className="home-cat-shop-link"
-              onClick={() =>
-                onExploreCategory ? onExploreCategory(currentCatDef.shopCat) : setActivePage('shop')
-              }
-            >
-              <span>Explore in Shop</span>
-              <ArrowRight size={14} />
-            </button>
-          </div>
-
-          <div className="product-grid swipeable-slider" style={{ marginBottom: '80px' }}>
-            {gatheredCategoryProducts.map(product => (
-              <ProductCard key={product.id} product={product} />
-            ))}
           </div>
         </section>
 

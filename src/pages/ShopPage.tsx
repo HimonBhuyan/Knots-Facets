@@ -1,16 +1,37 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { CATALOG } from '../data/catalog';
-import { Category, PageId } from '../types';
+import { ShopFilter, PageId, Product } from '../types';
 import { ProductCard } from '../components/ProductCard';
 import { Search, ArrowLeft } from 'lucide-react';
 
 interface ShopPageProps {
   setActivePage?: (page: PageId) => void;
-  initialCategory?: Category | 'all';
+  initialCategory?: ShopFilter;
 }
 
+const matchesShopFilter = (item: Product, filter: ShopFilter): boolean => {
+  switch (filter) {
+    case 'all':
+      return true;
+    case 'jewellery':
+      return item.category === 'jewellery';
+    case 'earrings':
+      return item.tags.includes('earrings');
+    case 'bracelets':
+      return item.tags.includes('bracelet');
+    case 'necklaces':
+      return item.tags.includes('necklace') || item.category === 'gifting';
+    case 'crochet':
+      return item.category === 'crochet';
+    case 'gifting':
+      return item.category === 'gifting';
+    default:
+      return true;
+  }
+};
+
 export const ShopPage: React.FC<ShopPageProps> = ({ setActivePage, initialCategory = 'all' }) => {
-  const [selectedCategory, setSelectedCategory] = useState<Category | 'all'>(initialCategory);
+  const [selectedCategory, setSelectedCategory] = useState<ShopFilter>(initialCategory);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'title'>('featured');
 
@@ -20,7 +41,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ setActivePage, initialCatego
 
   const filteredProducts = useMemo(() => {
     let result = CATALOG.filter(item => {
-      const matchesCategory = selectedCategory === 'all' || item.category === selectedCategory;
+      const matchesCategory = matchesShopFilter(item, selectedCategory);
       const matchesSearch =
         !searchQuery ||
         item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -79,16 +100,28 @@ export const ShopPage: React.FC<ShopPageProps> = ({ setActivePage, initialCatego
               All Pieces
             </button>
             <button
-              className={`filter-tab ${selectedCategory === 'jewellery' ? 'active' : ''}`}
-              onClick={() => setSelectedCategory('jewellery')}
+              className={`filter-tab ${selectedCategory === 'earrings' ? 'active' : ''}`}
+              onClick={() => setSelectedCategory('earrings')}
             >
-              Glass &amp; Crystal Jewellery
+              Earrings
+            </button>
+            <button
+              className={`filter-tab ${selectedCategory === 'bracelets' ? 'active' : ''}`}
+              onClick={() => setSelectedCategory('bracelets')}
+            >
+              Bracelets
+            </button>
+            <button
+              className={`filter-tab ${selectedCategory === 'necklaces' ? 'active' : ''}`}
+              onClick={() => setSelectedCategory('necklaces')}
+            >
+              Necklaces &amp; Suites
             </button>
             <button
               className={`filter-tab ${selectedCategory === 'crochet' ? 'active' : ''}`}
               onClick={() => setSelectedCategory('crochet')}
             >
-              Crochet &amp; Fibre
+              Crochet &amp; Charms
             </button>
             <button
               className={`filter-tab ${selectedCategory === 'gifting' ? 'active' : ''}`}

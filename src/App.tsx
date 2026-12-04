@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { PageId, Category } from './types';
+import { PageId, ShopFilter } from './types';
 import { CartProvider, useCart } from './context/CartContext';
 import { WishlistProvider } from './context/WishlistContext';
 import { usePageAnimations } from './hooks/usePageAnimations';
@@ -31,10 +31,10 @@ const getPageFromHash = (): PageId => {
 
 export const AppContent: React.FC = () => {
   const [activePage, setActivePageState] = useState<PageId>(() => getPageFromHash());
-  const [shopCategory, setShopCategory] = useState<Category | 'all'>('all');
+  const [shopCategory, setShopCategory] = useState<ShopFilter>('all');
   const { isCheckoutOpen, closeCheckout, openOrders, importOrderFromToken, formatPrice } = useCart();
 
-  const setActivePage = useCallback((page: PageId, category: Category | 'all' = 'all') => {
+  const setActivePage = useCallback((page: PageId, category: ShopFilter = 'all') => {
     setShopCategory(category);
     setActivePageState(page);
     const targetHash = page === 'home' ? '#home' : `#${page}`;

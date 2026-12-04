@@ -1,5 +1,14 @@
 export type Category = 'jewellery' | 'crochet' | 'gifting';
 
+export type ShopFilter =
+  | 'all'
+  | 'jewellery'
+  | 'earrings'
+  | 'bracelets'
+  | 'necklaces'
+  | 'crochet'
+  | 'gifting';
+
 export interface Product {
   id: string;
   title: string;
