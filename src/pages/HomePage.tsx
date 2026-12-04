@@ -19,7 +19,20 @@ export const HomePage: React.FC<HomePageProps> = ({ setActivePage }) => {
   const [isPlaying, setIsPlaying] = useState(true);
   const { openQuickView } = useCart();
 
-  const topBestSellers = CATALOG.slice(0, 8);
+  const featuredIds = [
+    'kf-crochet-potli-01',
+    'kf-gift-pearl-amber-suite',
+    'kf-bracelet-champagne-onyx',
+    'kf-earrings-cloud-pearl',
+    'kf-earrings-rainbow-hoops',
+    'kf-bracelet-lilac-whisper',
+    'kf-earrings-hematite-star',
+    'kf-crochet-rose-keychain'
+  ];
+
+  const topBestSellers = featuredIds
+    .map(id => CATALOG.find(item => item.id === id))
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
 
   // Play animation trigger
   const playIntro = useCallback(() => {
