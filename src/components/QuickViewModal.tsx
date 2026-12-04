@@ -179,34 +179,34 @@ export const QuickViewModal: React.FC = () => {
 
             {activeTab === 'size' && (
               <div className="quickview-specs-card qv-size-guide">
-                {quickViewProduct.category === 'jewellery' ? (
+                {quickViewProduct.category !== 'crochet' ? (
                   <>
                     <div className="qv-size-row">
-                      <span>Crystal Facet Drop</span>
-                      <strong>38 mm &times; 12 mm (Featherlight 4.2g)</strong>
+                      <span>Crystal &amp; Beadwork Spec</span>
+                      <strong>Featherlight Hand-Woven &bull; Skin-Friendly</strong>
                     </div>
                     <div className="qv-size-row">
-                      <span>Chain / Earwire Spec</span>
-                      <strong>18&quot; + 2&quot; Extender &bull; Hypoallergenic Nickel-Free</strong>
+                      <span>Chain / Clasp Extender</span>
+                      <strong>Adjustable Extender &bull; Hypoallergenic Nickel-Free</strong>
                     </div>
                     <div className="qv-size-row">
                       <span>Care &amp; Storage</span>
-                      <strong>Store in enclosed velvet pouch; wipe facets with soft linen</strong>
+                      <strong>Store in enclosed pouch; wipe facets with soft linen</strong>
                     </div>
                   </>
                 ) : (
                   <>
                     <div className="qv-size-row">
-                      <span>Handwoven Dimensions</span>
-                      <strong>36 cm W &times; 32 cm H &bull; 24 cm Strap Drop</strong>
+                      <span>Craft Proportions</span>
+                      <strong>Charms ~8–10 cm &bull; Pearl Pouches ~16 cm &times; 18 cm</strong>
                     </div>
                     <div className="qv-size-row">
                       <span>Fibre Gauge &amp; Weight</span>
-                      <strong>4-Ply Unbleached Combed Cotton (Pre-shrunk)</strong>
+                      <strong>Soft Combed Cotton Yarn (Tight Tension Stitch)</strong>
                     </div>
                     <div className="qv-size-row">
                       <span>Care Instructions</span>
-                      <strong>Gentle cold handwash with mild botanical soap; dry flat</strong>
+                      <strong>Gentle spot clean or cool handwash; dry flat</strong>
                     </div>
                   </>
                 )}

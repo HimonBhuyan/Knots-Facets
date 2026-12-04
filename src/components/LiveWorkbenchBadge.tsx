@@ -11,22 +11,22 @@ export const LiveWorkbenchBadge: React.FC<LiveWorkbenchBadgeProps> = ({ onInspec
   // Live items that cycle every 8 seconds
   const workbenchQueue = [
     {
-      productId: 'p1', // Celestial Prismatic Drop Earrings
-      action: 'Hand-faceting Bohemian drop loop',
+      productId: 'kf-earrings-emerald-knot', // Forest Emerald Knot & Teardrop Earrings
+      action: 'Hand-weaving emerald crystal knot lattice',
       progress: 88,
       artisan: 'Studio No. 4',
       stage: 'Final Inspection'
     },
     {
-      productId: 'p2', // The Atelier Cotton Crochet Tote
-      action: 'Weaving reinforced shoulder straps',
+      productId: 'kf-crochet-potli-01', // Lavender & Cream Crochet Pearl Pouch
+      action: 'Stringing pearl handle & drawstring tassel',
       progress: 74,
       artisan: 'Fibre Bench',
-      stage: 'Tension Blocking'
+      stage: 'Finishing Touches'
     },
     {
-      productId: 'p3', // Solstice Kite-Cut Crystal Pendant
-      action: 'Shaping 14k non-tarnish gold wire',
+      productId: 'kf-gift-pearl-amber-suite', // Ivory Pearl & Amber Drop 3-Piece Suite
+      action: 'Matching pearl collar & crystal drops',
       progress: 94,
       artisan: 'Wire Studio',
       stage: 'Wax Polishing'

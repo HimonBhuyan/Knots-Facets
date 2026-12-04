@@ -18,26 +18,26 @@ export const LiveAtelierTicker: React.FC<LiveAtelierTickerProps> = ({ onExplore 
   const liveEvents = [
     {
       type: 'artisan',
-      city: 'Kyoto, Japan',
-      piece: 'Celestial Prismatic Drop Earrings',
+      city: 'Bengaluru, India',
+      piece: 'Forest Emerald Knot & Teardrop Earrings',
       timeAgo: '3m ago'
     },
     {
       type: 'workbench',
       city: 'Guwahati Studio Bench',
-      piece: 'Hand-weaving Heritage Crochet Tote in Natural Flax',
+      piece: 'Hand-stitching Lavender & Cream Crochet Pearl Pouch',
       timeAgo: 'Just now'
     },
     {
       type: 'dispatch',
-      city: 'Zurich, Switzerland',
-      piece: 'Solstice Kite-Cut Crystal Pendant',
+      city: 'Mumbai, India',
+      piece: 'Ivory Pearl & Amber Drop 3-Piece Suite',
       timeAgo: '7m ago'
     },
     {
       type: 'wax-seal',
-      city: 'Edinburgh, UK',
-      piece: 'Botanical Hair Accessories Set (Custom Gift Box)',
+      city: 'New Delhi, India',
+      piece: 'Marigold Rose Bouquet Crochet Keychain (Gift Wrapped)',
       timeAgo: '12m ago'
     }
   ];
