@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { PageId } from './types';
+import { PageId, Category } from './types';
 import { CartProvider, useCart } from './context/CartContext';
 import { WishlistProvider } from './context/WishlistContext';
 import { usePageAnimations } from './hooks/usePageAnimations';
@@ -31,9 +31,11 @@ const getPageFromHash = (): PageId => {
 
 export const AppContent: React.FC = () => {
   const [activePage, setActivePageState] = useState<PageId>(() => getPageFromHash());
+  const [shopCategory, setShopCategory] = useState<Category | 'all'>('all');
   const { isCheckoutOpen, closeCheckout, openOrders, importOrderFromToken, formatPrice } = useCart();
 
-  const setActivePage = useCallback((page: PageId) => {
+  const setActivePage = useCallback((page: PageId, category: Category | 'all' = 'all') => {
+    setShopCategory(category);
     setActivePageState(page);
     const targetHash = page === 'home' ? '#home' : `#${page}`;
     if (window.location.hash !== targetHash) {
@@ -133,8 +135,15 @@ export const AppContent: React.FC = () => {
 
       {/* Main Pages with Fade In */}
       <main id="mainContent" key={activePage} className="page-transition-wrap">
-        {activePage === 'home' && <HomePage setActivePage={setActivePage} />}
-        {activePage === 'shop' && <ShopPage setActivePage={setActivePage} />}
+        {activePage === 'home' && (
+          <HomePage
+            setActivePage={setActivePage}
+            onExploreCategory={cat => setActivePage('shop', cat)}
+          />
+        )}
+        {activePage === 'shop' && (
+          <ShopPage setActivePage={setActivePage} initialCategory={shopCategory} />
+        )}
         {activePage === 'story' && <StoryPage setActivePage={setActivePage} />}
         {activePage === 'lookbook' && <LookbookPage setActivePage={setActivePage} />}
         {activePage === 'custom' && <CustomPage setActivePage={setActivePage} />}

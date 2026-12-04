@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { CATALOG } from '../data/catalog';
 import { Category, PageId } from '../types';
 import { ProductCard } from '../components/ProductCard';
@@ -6,12 +6,17 @@ import { Search, ArrowLeft } from 'lucide-react';
 
 interface ShopPageProps {
   setActivePage?: (page: PageId) => void;
+  initialCategory?: Category | 'all';
 }
 
-export const ShopPage: React.FC<ShopPageProps> = ({ setActivePage }) => {
-  const [selectedCategory, setSelectedCategory] = useState<Category | 'all'>('all');
+export const ShopPage: React.FC<ShopPageProps> = ({ setActivePage, initialCategory = 'all' }) => {
+  const [selectedCategory, setSelectedCategory] = useState<Category | 'all'>(initialCategory);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'title'>('featured');
+
+  useEffect(() => {
+    setSelectedCategory(initialCategory);
+  }, [initialCategory]);
 
   const filteredProducts = useMemo(() => {
     let result = CATALOG.filter(item => {
