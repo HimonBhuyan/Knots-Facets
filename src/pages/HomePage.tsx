@@ -23,7 +23,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setActivePage }) => {
     'kf-crochet-potli-01',
     'kf-gift-pearl-amber-suite',
     'kf-bracelet-champagne-onyx',
-    'kf-earrings-cloud-pearl',
+    'kf-crochet-cherry-charm',
     'kf-earrings-rainbow-hoops',
     'kf-bracelet-lilac-whisper',
     'kf-earrings-hematite-star',
