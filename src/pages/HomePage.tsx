@@ -5,6 +5,7 @@ import { ProductCard } from '../components/ProductCard';
 import { useCart } from '../context/CartContext';
 import { LiveAtelierTicker } from '../components/LiveAtelierTicker';
 import { LiveWorkbenchBadge } from '../components/LiveWorkbenchBadge';
+import { useMobileAutoCarousel } from '../hooks/useMobileAutoCarousel';
 import { ArrowRight, Play } from 'lucide-react';
 
 interface HomePageProps {
@@ -73,6 +74,20 @@ export const HomePage: React.FC<HomePageProps> = ({ setActivePage, onExploreCate
   const topBestSellers = featuredIds
     .map(id => CATALOG.find(item => item.id === id))
     .filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+  const bestSellersRef = useRef<HTMLDivElement>(null);
+  const reviewsSliderRef = useRef<HTMLDivElement>(null);
+
+  const { activeIndex: bestSellerIdx, goToSlide: goToBestSeller } = useMobileAutoCarousel(
+    bestSellersRef,
+    topBestSellers.length,
+    3000
+  );
+  const { activeIndex: reviewIdx, goToSlide: goToReview } = useMobileAutoCarousel(
+    reviewsSliderRef,
+    3,
+    4000
+  );
 
   // Play animation trigger
   const playIntro = useCallback(() => {
@@ -492,13 +507,25 @@ export const HomePage: React.FC<HomePageProps> = ({ setActivePage, onExploreCate
           <span className="mobile-swipe-hint">Swipe to explore ⟶</span>
         </div>
 
-        <div className="product-grid swipeable-slider" style={{ marginBottom: '40px' }}>
+        <div ref={bestSellersRef} className="product-grid swipeable-slider" style={{ marginBottom: '18px' }}>
           {topBestSellers.map(product => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
 
-        <div style={{ textAlign: 'center', marginBottom: '80px' }}>
+        <div className="mobile-carousel-dots" aria-label="Best Sellers slides">
+          {topBestSellers.map((prod, idx) => (
+            <button
+              key={prod.id}
+              type="button"
+              className={`mc-dot ${bestSellerIdx === idx ? 'active' : ''}`}
+              onClick={() => goToBestSeller(idx)}
+              aria-label={`View slide ${idx + 1}`}
+            />
+          ))}
+        </div>
+
+        <div style={{ textAlign: 'center', marginBottom: '80px', marginTop: '24px' }}>
           <button className="btn-dark" onClick={() => setActivePage('shop')}>
             View Full Atelier Catalog ({CATALOG.length} Pieces)
           </button>
@@ -606,7 +633,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setActivePage, onExploreCate
           <span className="mobile-swipe-hint">Swipe to read reviews ⟶</span>
         </div>
 
-        <div className="reviews-grid swipeable-slider" style={{ marginBottom: '80px' }}>
+        <div ref={reviewsSliderRef} className="reviews-grid swipeable-slider" style={{ marginBottom: '18px' }}>
           <div className="review-card">
             <div className="review-stars">★★★★★</div>
             <p className="review-quote">
@@ -628,6 +655,18 @@ export const HomePage: React.FC<HomePageProps> = ({ setActivePage, onExploreCate
             </p>
             <span className="review-author">— ELEANOR S., MELBOURNE</span>
           </div>
+        </div>
+
+        <div className="mobile-carousel-dots" style={{ marginBottom: '64px' }} aria-label="Collector review slides">
+          {[0, 1, 2].map(idx => (
+            <button
+              key={idx}
+              type="button"
+              className={`mc-dot ${reviewIdx === idx ? 'active' : ''}`}
+              onClick={() => goToReview(idx)}
+              aria-label={`View review ${idx + 1}`}
+            />
+          ))}
         </div>
 
         {/* Custom Order Callout */}

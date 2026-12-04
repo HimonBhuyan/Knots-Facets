@@ -7549,7 +7549,36 @@ h1 .l2 {
   .home-cat-results-label {
     font-size: 0.8rem;
   }
+  .mobile-carousel-dots {
+    display: flex;
+  }
 }
+
+/* Mobile Auto Carousel Indicator Dots */
+.mobile-carousel-dots {
+  display: none;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  margin: 4px auto 12px;
+}
+
+.mc-dot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+  border: none;
+  cursor: pointer;
+  transition: all 0.25s var(--out);
+}
+
+.mc-dot.active {
+  width: 20px;
+  background: var(--ink);
+}
+
 
 
 
